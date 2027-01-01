@@ -62,7 +62,7 @@ function drawPanel(){
     coin(122,200,6,0);text(P.gold+' GOLD',134,197,C.b0);
     hotbar(218);
   }
-  if(noteT>0){scrap(140,2,200,14,6);mid(note,240,5,C.r0);}
+  if(noteT>0){frame(132,0,216,30);mid(note,240,11,C.au0);}
 }
 const rpgDraw=drawUI;drawUI=function(){
   rpgDraw();

@@ -424,10 +424,10 @@ function toss(x){const u=flip===null?1:flip/1.6,h=Math.sin(u*Math.PI);coin(x,Mat
 // a glint that sweeps only the pixels drawn since `bare`
 function shine(x,y,w,h,bare){const g=(uiT*70)%(w+h+90);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const p=(y+j)*480+x+i,d=i+j-g;if(d>=0&&d<6&&F.d[p]!==bare[p]&&F.d[p]!==C.ink)F.d[p]=d<2||d>3?C.au0:C.white;}}
 function bag(k){
-  scrap(56,46,368,170,9);
-  mid('INVENTORY',240,57,C.b0);
+  frame(56,46,368,170);
+  mid('INVENTORY',240,60,C.au0);
   [[ARMS[k][0],k],['CLOTHES',TOPS[look.top]],['100 GOLD','COINS']].forEach(([a,b],i)=>{const x=74+i*114;
-    scrap(x,78,104,104,21+i);mid(a,x+52,186,C.b0);mid(b,x+52,196,C.p3);});
+    frame(x,78,104,104);mid(a,x+52,186,C.au1);mid(b,x+52,196,C.au0);});
   const bare=F.d.slice();sprite(k,0,94,98);shine(94,98,64,64,bare);
   const [tl,td]=SH[C['du'+look.topc]],t=C['du'+look.topc],l=C['du'+look.legc],ld=SH[l][1];
   const box=(x,y,w,h,c)=>{F.rect(x-2,y-2,w+4,h+4,C.ink);F.rect(x,y,w,h,c);};
@@ -561,10 +561,10 @@ function body(){
     else{mid('NO JOURNEY YET',240,100,C.b0);button('tonew','NEW GAME',190,140,100,()=>{screen='new';focus=-1;});}
   }
   if(screen==='load'){
-    saves.forEach((v,i)=>{const y=68+i*40;scrap(90,y,300,34,i+5);
-      text('SLOT '+(i+1),98,y+5,C.p3);
-      if(!v){text('EMPTY',98,y+18,C.p3);button('make'+i,'NEW',340,y+8,42,()=>{want=i;screen='new';page=1;face=0;flip=null;pan=null;gear=false;focus=-1;armed=-1;});return;}
-      text(v.name+' '+(v.family||''),148,y+5,C.b0);text(CALLINGS[v.calling%8]+' '+day(v.when),148,y+18,C.p3);
+    saves.forEach((v,i)=>{const y=66+i*46;frame(86,y-7,308,46);
+      text('SLOT '+(i+1),98,y+5,C.au0);
+      if(!v){text('EMPTY',98,y+18,C.au0);button('make'+i,'NEW',340,y+8,42,()=>{want=i;screen='new';page=1;face=0;flip=null;pan=null;gear=false;focus=-1;armed=-1;});return;}
+      text(v.name+' '+(v.family||''),148,y+5,C.au0);text(CALLINGS[v.calling%8]+' '+day(v.when),148,y+18,C.au0);
       button('load'+i,'LOAD',290,y+8,40,()=>resume(i));
       button('erase'+i,armed===i?'SURE?':'ERASE',340,y+8,42,()=>{if(armed===i){try{if(v.id||!saves.some((o,j)=>o&&j!==i&&!o.id&&o.name===v.name))localStorage.removeItem('rpg_'+(v.id||v.name));}catch(e){}saves[i]=null;keep('saves',saves);armed=-1;}else armed=i;});});
   }

@@ -48,8 +48,8 @@ function bookPage(){
       if(v)row('bkload'+i,'LOAD',340,y+27,70,()=>through(()=>{autosave();book=null;resume(i);}));});
   }else if(tab==='animals'){
     const k=Object.keys(BEAST)[page],[home,threat,note_]=BEAST[k];
-    mid(k.toUpperCase(),130,40,C.r0,2,C.p2);F.rect(66,66,128,112,C.ink);F.rect(69,69,122,106,C.p2);
-    art(k,82,k==='bat'?96:82,6,Math.max(0,Math.sin(uiT*4))*.5);
+    mid(k.toUpperCase(),130,40,C.r0,2,C.p2);frame(66,66,128,112);
+    art(k,130-ART[k][0].length*3,k==='bat'?98:k==='slime'?94:88,6,Math.max(0,Math.sin(uiT*4))*.5);
     mid(home,130,183,C.b0);text('THREAT',70,208,C.p3);for(let i=0;i<threat;i++)art('sword',116+i*22,201,2);
     text('DROPS',70,232,C.p3);art('coin',116,227,2);
     mid('FIELD NOTES',350,48,C.r0);lines(note_,262,80);text('HEALTH '+KIND[k][0],262,150,C.p3);

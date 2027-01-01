@@ -490,7 +490,7 @@ function isoRoom(b){
  for(let k=0;k<18;k++){const q=(uiT*.03+k*.137)%1;px_(240-90+(k*53)%180+Math.sin(uiT*.5+k)*6,ROY+120-q*110,M_WARM[0]);}
  /* everything above is lit; the interface below goes on a separate unlit layer */
  roomScene=F.d.slice();F.d.fill(CLEAR);
- scrap(126,2,228,30,5);mid(R.name,240,7,C.r0);mid(SECT[b.s][0],240,20,C.b0);
+ frame(120,0,240,43);mid(R.name,240,11,C.au0);mid(SECT[b.s][0],240,24,C.au0);
  button('exit','LEAVE',398,244,74,leave,20);contextButton(316,246,72);const v=SERVICE[R.svc];if(v)button('serve',v[0],170,246,140,v[1],20);
- scrap(6,244,90,18,4);art('coin',10,245);text(''+P_gold(),30,250,C.b0);if(noteT>0){scrap(120,34,240,16,6);mid(note,240,39,C.r0);}
+ frame(2,236,100,34);art('coin',13,245);text(''+P_gold(),34,250,C.au0);if(noteT>0){frame(112,40,256,32);mid(note,240,53,C.au0);}
 }
