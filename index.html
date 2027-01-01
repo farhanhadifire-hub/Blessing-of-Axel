@@ -955,7 +955,7 @@ function creator(){
   }else if(page===3){
     hero2d('HUMAN');turner();
     ['CLOTHES','EXTRAS'].forEach((n,i)=>button('tab'+i,n,190+i*114,46,106,()=>tab=i,18,tab===i));
-    [[['TOP','top2',TOPS2],['TOP COLOUR','tcol',CNAME],['BOTTOMS','bot',BOTS],['BOTTOM COLOUR','bcol',CNAME],['SHOES','shoe',SHOES]],[['HEADWEAR','hat2',HATS],['GLASSES','specs',SPECS],['SCARF','neck',NECKS],['BAG','pack',PACKS],['EARRINGS','ear',EARS]]][tab]
+    [[['TOP','top2',TOPS2],['TOP COLOUR','tcol',CNAME],['BOTTOMS','bot',BOTS],['BOTTOM COLOUR','bcol',CNAME],['SHOES','shoe',SHOES]],[['HEADWEAR','hat2',HATS],['GLASSES','specs',SPECS],['SCARF','neck',NECKS],['BAG','pack',PACKS],['EARRINGS','ear',EARS],['CAPE','cape',CAPES]]][tab]
       .forEach(([label,key,list],i)=>{const y=70+i*26;text(label,190,y+5,C.b0);button(key,'< '+list[look[key]]+' >',290,y,130,()=>look[key]=(look[key]+1)%list.length,18);});
     button('next','NEXT',296,204,110,()=>go(4));
   }else if(page===4){
@@ -3401,10 +3401,12 @@ function bookPage(){
 function drawBook(){
   const under=F.d.slice(),f=book.flip;
   if(f&&f.now)F.d.set(f.now);else{bookPage();if(f)f.now=F.d.slice();}
-  if(f){const e=ease(f.p),edge=lerp(f.back?18:462,f.back?462:18,e)|0,w=(Math.sin(Math.PI*e)*56|0)+2,s=f.back?-1:1;
-    for(let y=24;y<264;y++){for(let x=18;x<462;x++)if((x-edge)*s<0)F.d[y*480+x]=f.old[y*480+x];
-      for(let i=0;i<w+14;i++){const x=edge+i*s,lift=Math.round(Math.sin(i/w*3)*5*Math.sin(Math.PI*e));if(x<18||x>=462||y<26+lift||y>=262-lift)continue;
-        if(i<w)F.set(x,y,i<2?C.ink:i<w*.3?C.p1:i<w*.7?C.p2:C.p3);else if((x+y)%2)F.set(x,y,C.b0);}}
+  if(f){const e=ease(f.p),arc=Math.sin(Math.PI*e),base=lerp(f.back?18:462,f.back?462:18,e),s=f.back?-1:1,w=Math.round(arc*70)+2;
+    for(let y=24;y<264;y++){const v=(y-24)/240,edge=Math.round(base+s*arc*(v*v*34-10)),lift=Math.round(arc*5*(1-v));
+      for(let x=18;x<462;x++)if((x-edge)*s<0)F.d[y*480+x]=f.old[y*480+x];
+      for(let i=0;i<w+24;i++){const x=edge+i*s;if(x<18||x>=462||y<24+lift||y>=264-lift)continue;const q=i/w;
+        if(i<w)F.set(x,y,i<2?C.ink:q<.2?C.p3:q<.45?C.p1:q<.5?C.au0:q<.75?C.p1:q<.9?C.p2:C.p3);
+        else if((i-w)/24<dith(x,y)*.9+.1)shadeAt(x,y);}}
     hits=[];}
   if(book.t<1){const k=Math.max(.02,ease(book.t)),out=F.d.slice();
     for(let y=0;y<270;y++)for(let x=0;x<480;x++){const X=240+(x-240)/k|0,Y=135+(y-135)/(.4+.6*k)|0;F.d[y*480+x]=X>=0&&X<480&&Y>=0&&Y<270?out[Y*480+X]:under[y*480+x];}
@@ -3449,6 +3451,56 @@ const resumeSlot=resume;resume=function(i){spot=Math.max(0,CITIES.findIndex(c=>c
 setInterval(autosave,2000);
 addEventListener('pagehide',autosave);
 document.addEventListener('visibilitychange',autosave);
+/* ---------- wardrobe upgrade: capes, fabric shading, equip animation, page curl, preload ---------- */
+const CAPES=['NONE','RED CLOAK','BLUE SILK','LEATHER'],CAPE_C=[null,0,1,8],WEAR=['top2','tcol','bot','bcol','shoe','hat2','specs','neck','pack','ear','cape'];
+look.cape=look.cape||0;
+const bare=model,shaded=new WeakSet(),dressed=new Map();
+function fabric(sp,lk){ /* folds and rim light on the mid tone of top and bottoms */
+  const at=new Map();for(let i=0;i<sp.length;i+=3)at.set(sp[i]+','+sp[i+1],sp[i+2]);
+  for(const[d,m,l]of[CLOTH[lk.tcol],CLOTH[lk.bcol]])for(let i=0;i<sp.length;i+=3){const a=sp[i],b=sp[i+1];if(sp[i+2]!==m)continue;
+    if(at.get(a+','+(b-1))===C.ink)sp[i+2]=l;else if(mod(a+(b>>2),5)===0&&b%3)sp[i+2]=d;}
+  shaded.add(sp);}
+function capeCells(id,ph,moving,vw,short){
+  const[d,m,l]=CLOTH[CAPE_C[id]],cells=new Map(),len=23-(short||0),top=-28+(short||0),amp=moving?5:2;
+  for(let j=0;j<len;j++){const q=j/len,off=Math.round(Math.sin(ph*.3927-j*.33)*amp*q+(moving?q*4:0)),half=Math.round((8+q*5)*(vw?.75:1));
+    for(let i=-half;i<=half;i++){const fold=mod(i+Math.round(Math.sin(ph*.3927-j*.2)*2),6);
+      cells.set((i+off)+','+(top+j),fold===0?d:fold===(id===2?3:2)&&(id===2||j%4)?l:id===3&&mod(i*7+j*3,11)===0?d:m);}}
+  const out=[];for(const[p,c]of cells){const[a,b]=p.split(',').map(Number);
+    out.push(a,b,[[1,0],[-1,0],[0,1]].some(([x,y])=>!cells.has((a+x)+','+(b+y)))?C.ink:c);}
+  return out;}
+function worn(lk,back,anim,f,view){
+  const sp=bare(lk,back,anim,f,view);if(!shaded.has(sp))fabric(sp,lk);
+  if(!lk.cape)return sp;
+  const moving=anim==='walk'||anim==='run'||anim==='atk',ph=Math.floor(uiT*(moving?20:10))%16,rear=view===undefined?back:view>=3;
+  let set=dressed.get(sp);if(!set)dressed.set(sp,set=[]);
+  const k=ph*8+lk.cape;if(set[k])return set[k];
+  const cape=capeCells(lk.cape,ph,moving,view,RSTAT[lk.race||'HUMAN'].short);
+  if(!rear)return set[k]=cape.concat(sp);
+  const head=[];for(let i=0;i<sp.length;i+=3)if(sp[i+1]<-29)head.push(sp[i],sp[i+1],sp[i+2]);
+  return set[k]=sp.concat(cape,head);}
+/* equip/unequip: 8 frames, new pieces drop on from the top down, removed pieces lift off and dissolve */
+function swap(a,b,n){
+  const p=(n+1)/8,map=s=>{const m=new Map();for(let i=0;i<s.length;i+=3)m.set(s[i]+','+s[i+1],s[i+2]);return m;},A=map(a),B=map(b),out=[],fly=[];
+  for(const key of new Set([...A.keys(),...B.keys()])){const[x,y]=key.split(',').map(Number),o=A.get(key),c=B.get(key);
+    if(o===c){out.push(x,y,c);continue;}
+    const on=(y+58)/58<=p;
+    if(c!==undefined&&on)fly.push(x,y-Math.round((1-p)*6),(y+58)/58>p-.12?C.white:c);
+    else if(o!==undefined){if(c===undefined){if(p<.5||(x+y)&1)fly.push(x,y-Math.round(p*10),o);}else out.push(x,y,o);}}
+  return out.concat(fly);}
+let seen=null,change=null;
+model=function(lk,back,anim,f,view){
+  const now=worn(lk,back,anim,f,view);if(lk!==look)return now;
+  if(!seen)seen={...look};
+  if(WEAR.some(k=>seen[k]!==look[k])){change={from:seen,t:uiT};seen={...look};}
+  if(!change)return now;
+  const n=Math.floor((uiT-change.t)/.06);if(n<0||n>7){change=null;return now;}
+  return swap(worn(change.from,back,anim,f,view),now,n);};
+/* preload: bake the hero's frames a few per tick so nothing pops in */
+const warm=[];
+function preload(){warm.length=0;const lk={...look};for(const back of[0,1]){for(let f=0;f<16;f++)warm.push(()=>worn(lk,back,'walk',f),()=>worn(lk,back,'run',f));warm.push(()=>worn(lk,back,'idle',0),()=>worn(lk,back,'idle',1),()=>worn(lk,back,'blink',0),()=>worn(lk,back,'still',0));}}
+const step0=stepUI;stepUI=function(dt){step0(dt);const end=performance.now()+4;while(warm.length&&performance.now()<end)warm.shift()();};
+const open0=openScroll;openScroll=function(i){const was=screen;open0(i);if(!was&&screen==='new'){seen={...look};change=null;preload();}};
+const enter0=enter;enter=function(){look.cape=look.cape||0;enter0();seen={...look};change=null;preload();};
 render(0);requestAnimationFrame(tick);
 </script>
 </body>
