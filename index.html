@@ -1893,7 +1893,7 @@ function isoDraw(){
   if(showMap){goal=null;bigMap(h);return;}minimap(h,398,28,76,64);
   contextButton(200,246,80);
   button('run','RUN',68,246,56,()=>runOn=!runOn,18,runOn);
-  button('menu','MENU',420,5,56,()=>{autosave();hero_=null;keys.clear();},17);button('map','MAP',354,5,56,()=>showMap=!showMap,17);
+  button('menu','MENU',420,5,56,openBook,17);
   button('fight','WILDS',420,246,56,toWild,18);button('bag','BAG',6,246,56,()=>satchel=!satchel,18);
   if(satchel){scrap(100,80,280,80,8);mid('LV '+P.lvl+'  GOLD '+P.gold,240,94,C.r0);mid('POTIONS '+P.pots+'  ATTACK '+P.atk,240,114,C.b0);mid('HP '+Math.ceil(P.hp)+'  MP '+Math.floor(P.mp),240,134,C.b0);}
 }
@@ -3079,7 +3079,7 @@ function press(k){if(k==='dash')dashNow();else if(k==='talk')talk();else if(wild
 let swallow=false;
 addEventListener('pointerdown',e=>{
   if(e.pointerType==='touch')touched=true;
-  const game=!!hero_&&hudOn();if(e.isPrimary)swallow=game;
+  const game=!!hero_&&hudOn()&&!book;if(e.isPrimary)swallow=game;
   if(!game)return;e.preventDefault();
   const[x,y]=local(e),a=actAt(x,y);
   if(a){held.set(e.pointerId,a.k);press(a.k);return;}
@@ -3120,7 +3120,7 @@ stepTown=function(dt){
 function drawHud(){
   const r=hud.getBoundingClientRect();unit=Math.max(2,Math.min(3.2,Math.min(r.width,r.height)/140));
   const w=Math.round(r.width/unit),h=Math.round(r.height/unit);if(hud.width!==w||hud.height!==h){hud.width=w;hud.height=h;}
-  hx.clearRect(0,0,w,h);if(!hero_||!hudOn()||showMap)return;
+  hx.clearRect(0,0,w,h);if(!hero_||!hudOn()||showMap||book)return;
   const disc=(cx,cy,rad,colour)=>{for(let y=-rad;y<=rad;y++)for(let x=-rad;x<=rad;x++){const c=colour(Math.hypot(x,y),x,y);if(c){hx.fillStyle=c;hx.fillRect(Math.round(cx)+x,Math.round(cy)+y,1,1);}}};
   const sx=stick.on?stick.ox:34,sy=stick.on?stick.oy:h-34,o=Math.round(RING*OUTER),alpha=stick.on?1:.5;
   hx.globalAlpha=alpha;
@@ -3307,7 +3307,122 @@ function bigMap(h){const L=6,T=24,w=344,ht=220,z=TPP[zoom];
   if(zoom<2)mid('ZOOM IN FOR MARKERS',178,251,C.b0);else mid('ZOOM '+(zoom+1)+' OF 4',178,251,C.b0);}
 bakeRoomArt();
 const render1=render;
-render=function(t){roomScene=null;render1(t);if(roomScene&&hero_&&inside!==null)lightRoom();};
+render=function(t){roomScene=null;render1(t);if(roomScene&&hero_&&inside!==null&&!book)lightRoom();};
+/* ---------- the book: one torn-paper menu for saving, loading, codex, atlas, settings ---------- */
+let book=null,wipe=null,drag=null;
+const TABS=['game','animals','lore','map','settings'];
+const BEAST={slime:['WET MEADOWS',1,['SOFT AND SLOW.','STRIKE BEFORE IT','CROWDS YOU.']],bat:['DUSK SKIES',2,['QUICK AND FRAIL.','KEEP MOVING AND','SWING AS IT DIPS.']],goblin:['THE WILDS',3,['TOUGH AND CUNNING.','SAVE YOUR MANA','AND A POTION.']]};
+const LORE=['THE FIRST ROADS MEET HERE.','SNOW HOLDS ITS OLD SECRETS.','SPIRES CATCH THE LAST SUN.','BELLS RING WITH THE TIDE.','WOODCUTTERS GUARD THE PINES.','THE WHEEL NEVER STOPS.','FISHERS BREAK ICE AT DAWN.','FORGES GLOW ALL NIGHT.','GULLS KNOW EVERY SHIP.'];
+const pages=t=>t==='animals'?3:t==='lore'?CITIES.length:t==='map'?CITIES.length+1:1;
+const world0=()=>({x:KX+800,y:KY+368,z:4});
+function openBook(){autosave();keys.clear();goal=null;satchel=false;book={tab:'game',page:0,t:0,dir:1,flip:null,sure:'',view:world0()};}
+function closeBook(){if(book)book.dir=-1;}
+function turn(tab,page){
+  if(!book||book.flip||page<0||page>=pages(tab)||(tab===book.tab&&page===book.page))return;
+  const back=TABS.indexOf(tab)<TABS.indexOf(book.tab)||(tab===book.tab&&page<book.page);
+  book.flip={p:0,back,old:F.d.slice()};Object.assign(book,{tab,page,sure:'',view:world0()});
+}
+const through=fn=>{wipe={p:0,fn};};
+function saveTo(j){
+  if(saves[j]&&saves[j]!==cur&&book.sure!=='s'+j){book.sure='s'+j;return;}
+  if(saves[j]!==cur){const v=saves[j];
+    try{if(v&&(v.id||!saves.some((o,k)=>o&&k!==j&&!o.id&&o.name===v.name)))localStorage.removeItem('rpg_'+(v.id||v.name));}catch(e){}
+    saves[j]=cur={...cur,look:{...look},id:Date.now()};}
+  autosave();book.sure='';say('SAVED IN SLOT '+(j+1));
+}
+function chart(cx,cy,z,X,Y,w,h){
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const x=cx+(i-w/2)*z|0,y=cy+(j-h/2)*z|0,n=hs(x,y)%1000;let c=ROOF[1][(i+j*3+(uiT*6|0))%11?2:1];
+    if(x>=0&&y>=0&&x<N&&y<N){const k=y*N+x,t=city_.g[k],o=city_.bio[k];
+      if(t!==4)c=t===7?WOOD3[2]:t===1?STONE[n<200?2:3]:t===8?(city_.E[k]>4?SNOW[2]:STONE[n<300?0:1]):t===2?ROOF[(city_.B[city_.own[k]]?.roof||0)%ROOF.length][1]:o===1?SNOW[n<120?1:2]:o===2?C.pa2:o===3?LIT[n<300?1:2]:city_.tr[k]?GRASS[0]:GRASS[n<150?1:2];}
+    F.set(X+i,Y+j,c);}
+}
+const lines=(a,x,y,c=C.b0)=>a.forEach((s,i)=>text(s,x,y+i*14,c));
+const row=(id,label,x,y,w,fn)=>button(id,label,x,y,w,fn,18);
+function bookPage(){
+  const{tab,page,view}=book,n=pages(tab),l=n>1?Math.round(10*page/(n-1)):5;
+  scrap(6,20,468,248,3);F.rect(10,24,460,240,C.b0);
+  for(let i=0;i<=l;i+=2)scrap(20-i,28+i/2,40,230,20+i);
+  for(let i=0;i<=10-l;i+=2)scrap(420+i,28+i/2,40,230,40+i);
+  scrap(22,26,218,232,11);scrap(240,26,218,232,12);
+  for(let i=-5;i<=5;i++)F.rect(240+i,28,1,228,Math.abs(i)<2?C.b0:Math.abs(i)<4?C.p3:C.p2);
+  TABS.forEach((t,i)=>button('bktab'+t,t.toUpperCase(),28+i*82,tab===t?3:7,74,()=>turn(t,0),18,tab===t));
+  button('bkclose','X',446,3,26,closeBook,18);
+  if(tab==='game'){
+    mid('JOURNEY',130,40,C.r0,2,C.p2);
+    row('bkgo','CONTINUE',70,80,120,closeBook);
+    row('bkquit','QUIT TO TITLE',70,112,120,()=>through(()=>{autosave();book=null;hero_=null;keys.clear();}));
+    mid('SAVE AND LOAD',350,40,C.r0);
+    saves.forEach((v,i)=>{const y=56+i*62;text('SLOT '+(i+1)+(v===cur?'  - PLAYING':''),256,y,C.p3);text(v?v.name:'EMPTY',256,y+13,C.b0);
+      row('bksave'+i,book.sure==='s'+i?'SURE?':'SAVE',256,y+27,70,()=>saveTo(i));
+      if(v)row('bkload'+i,'LOAD',340,y+27,70,()=>through(()=>{autosave();book=null;resume(i);}));});
+  }else if(tab==='animals'){
+    const k=Object.keys(BEAST)[page],[home,threat,note_]=BEAST[k];
+    mid(k.toUpperCase(),130,40,C.r0,2,C.p2);F.rect(66,66,128,112,C.ink);F.rect(69,69,122,106,C.p2);
+    art(k,82,k==='bat'?96:82,6,Math.max(0,Math.sin(uiT*4))*.5);
+    mid(home,130,188,C.b0);text('THREAT',70,206,C.p3);for(let i=0;i<threat;i++)art('sword',116+i*22,198,2);
+    text('DROPS',70,232,C.p3);art('coin',116,224,2);
+    mid('FIELD NOTES',350,48,C.r0);lines(note_,262,80);text('HEALTH '+KIND[k][0],262,150,C.p3);
+  }else if(tab==='lore'||(tab==='map'&&page)){
+    const i=tab==='lore'?page:page-1,c=CITIES[i],[tx,ty]=townAt(c),hx_=townAt(CITIES[0]);
+    if(tab==='map'){const e=ease(Math.min(1,book.zoomT)),a=world0();F.rect(33,39,196,196,C.ink);chart(lerp(a.x,tx,e),lerp(a.y,ty,e),lerp(a.z,.9,e),35,41,192,192);}
+    else{F.rect(53,71,156,116,C.ink);chart(tx,ty+Math.sin(uiT*.5)*8,1.6,55,73,152,112);mid('CHRONICLE',130,48,C.r0);}
+    mid(c[0],350,44,C.r0,2,C.p2);
+    if(tab==='lore')mid(LORE[i],350,90,C.b0);
+    else{text('DANGER '+'!'.repeat(c[5]),262,80,C.r0);lines(i?[(tx<hx_[0]?'WEST':'EAST')+' OF HEARTHGATE.',c[5]<2?'A SAFE PLACE TO START.':c[5]<4?'PACK POTIONS FIRST.':'NOT FOR NEW HEROES.']:['BOUNTY BOARD STANDS HERE.','SHARPEN BLADES AT THE','SMITHY FOR 60 GOLD.'],262,110);art('potion',262,170,3);art('coin',310,170,3);art('sword',358,170,3);}
+  }else if(tab==='map'){
+    F.rect(27,39,426,202,C.ink);chart(view.x,view.y,view.z,28,40,424,200);
+    CITIES.forEach((c,i)=>{const[tx,ty]=townAt(c),X=240+(tx-view.x)/view.z|0,Y=140+(ty-view.y)/view.z|0;
+      if(X>40&&X<440&&Y>52&&Y<230){button('bkpin'+i,'*',X-7,Y-8,14,()=>turn('map',i+1),14);if(hits[focus]?.id==='bkpin'+i){const w=textW(c[0])+14;scrap(X-w/2,Y-26,w,15,5);mid(c[0],X,Y-22,C.r0);}}});
+    row('bkout','-',32,44,26,()=>view.z=Math.min(4,view.z*1.5));row('bkin','+',62,44,26,()=>view.z=Math.max(.8,view.z/1.5));
+    row('bklocal','CITY MAP',356,44,90,()=>{book=null;showMap=true;});
+  }else{
+    mid('SETTINGS',130,40,C.r0,2,C.p2);
+    [['wind','WIND',['CALM','BREEZE','GALE'][SET.wind],()=>SET.wind=(SET.wind+1)%3],['clouds','CLOUDS',['SLOW','DRIFT','FAST'][SET.clouds],()=>SET.clouds=(SET.clouds+1)%3],['sparks','LEAVES',SET.sparks?'ON':'OFF',()=>SET.sparks=!SET.sparks]]
+      .forEach(([id,name,val,fn],i)=>{text(name,262,62+i*36,C.b0);row('bk'+id,val,340,57+i*36,90,()=>{fn();keep('settings',SET);});});
+  }
+  if(n>1){if(page)row('bkprev','<',30,238,30,()=>turn(tab,page-1));if(page<n-1)row('bknext','>',420,238,30,()=>turn(tab,page+1));}
+  if(noteT>0&&tab==='game')mid(note,130,160,C.r0);
+}
+function drawBook(){
+  const under=F.d.slice();bookPage();
+  const f=book.flip;
+  if(f){const e=ease(f.p),edge=lerp(f.back?18:462,f.back?462:18,e)|0,w=(Math.sin(Math.PI*e)*56|0)+2,s=f.back?-1:1;
+    for(let y=24;y<264;y++){for(let x=18;x<462;x++)if((x-edge)*s<0)F.d[y*480+x]=f.old[y*480+x];
+      for(let i=0;i<w+14;i++){const x=edge+i*s,lift=Math.round(Math.sin(i/w*3)*5*Math.sin(Math.PI*e));if(x<18||x>=462||y<26+lift||y>=262-lift)continue;
+        if(i<w)F.set(x,y,i<2?C.ink:i<w*.3?C.p1:i<w*.7?C.p2:C.p3);else if((x+y)%2)F.set(x,y,C.b0);}}
+    hits=[];}
+  if(book.t<1){const k=Math.max(.02,ease(book.t)),out=F.d.slice();
+    for(let y=0;y<270;y++)for(let x=0;x<480;x++){const X=240+(x-240)/k|0,Y=135+(y-135)/(.4+.6*k)|0;F.d[y*480+x]=X>=0&&X<480&&Y>=0&&Y<270?out[Y*480+X]:under[y*480+x];}
+    hits=[];}
+}
+const plainDraw=drawUI,plainStep=stepUI;
+drawUI=function(){
+  if(book&&hero_){if(book.t<1)plainDraw();hits=[];drawBook();}
+  else{plainDraw();if(hero_&&!wild&&inside!==null)button('menu','MENU',420,5,56,openBook,17);}
+  if(wipe){const k=wipe.p<.5?wipe.p*2:2-wipe.p*2;for(let y=0;y<270;y++){const e=k*500-hs(y>>2,7)%14|0;if(e>0){F.rect(0,y,Math.min(480,e),1,C.b0);if(e<480)F.rect(e,y,2,1,C.p2);}}hits=[];}
+};
+stepUI=function(dt){
+  if(wipe){const before=wipe.p;wipe.p+=dt/.8;if(before<.5&&wipe.p>=.5){wipe.p=.5;wipe.fn();}if(wipe.p>=1)wipe=null;}
+  if(!book)return plainStep(dt);
+  menuStep(dt);
+  book.t=Math.max(0,Math.min(1,book.t+book.dir*dt/.35));
+  book.zoomT=book.flip||!book.page?0:(book.zoomT||0)+dt/.9;
+  if(book.flip&&(book.flip.p+=dt/.5)>=1)book.flip=null;
+  if(book.dir<0&&!book.t)book=null;
+};
+addEventListener('keydown',e=>{
+  if(!hero_)return;
+  if(!book){if(e.key==='Escape'&&!wild&&!showMap){openBook();e.stopImmediatePropagation();}return;}
+  if(e.key==='Escape')closeBook();else if(e.key==='ArrowRight')turn(book.tab,book.page+1);else if(e.key==='ArrowLeft')turn(book.tab,book.page-1);
+  else if(e.key==='Enter'||e.key===' ')return;
+  e.stopImmediatePropagation();
+},true);
+const onChart=()=>book&&book.tab==='map'&&!book.page&&!book.flip;
+cv.addEventListener('pointerdown',e=>{if(onChart())drag=pt(e);});
+cv.addEventListener('pointermove',e=>{if(!drag||!onChart())return;const[x,y]=pt(e),v=book.view;v.x=Math.max(KX,Math.min(KX+1600,v.x-(x-drag[0])*v.z));v.y=Math.max(KY,Math.min(KY+736,v.y-(y-drag[1])*v.z));drag=[x,y];});
+addEventListener('pointerup',()=>drag=null);
+cv.addEventListener('wheel',e=>{if(onChart())book.view.z=Math.max(.8,Math.min(4,book.view.z*(e.deltaY<0?.8:1.25)));},{passive:true});
+
 /* ---------- autosave: progress, place and looks ---------- */
 function autosave(){
   if(!hero_||!P||!cur)return;
