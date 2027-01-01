@@ -1066,7 +1066,7 @@ const img=ctx.createImageData(W,H), out=new Uint32Array(img.data.buffer);
 const LUT=PALETTE.map(h=>{const n=parseInt(h.slice(1),16);return (0xff000000|((n&255)<<16)|(n&0xff00)|(n>>16))>>>0;});
 let bg=null;
 function render(t){
-  if(progress===1&&bg)F.d.set(bg);else{
+  if(progress===1&&bg)F.d.set(bg);else if(!hero_){
   drawSky(t);
   drawClouds(t);
   drawCity(t);
@@ -1454,7 +1454,7 @@ function bar(y,v,max,c,label){scrap(4,y,122,13,y);F.rect(28,y+3,90,7,C.ink);F.re
 function drawWild(){const w=wild;camx=camy=0;F.d.set(field.d);
   for(let i=0;i<260;i++){const x=hs(i,31)%480,y=50+hs(i,32)%220,b=Math.round(Math.sin(uiT*2.4-x*.03)*2);for(const d of[-2,0,2]){F.rect(x+d,y-3,1,3,C.g1);F.rect(x+d+b,y-7,1,4,C.g5);F.set(x+d+b,y-8,C.g6);}}
   const list=w.mobs.map(m=>[m.y,()=>{const x=Math.round(m.x),y=Math.round(m.y),t=uiT*6+m.x*.05,air=m.k==='bat'?22+Math.sin(t)*5:0;shadow(F.d,480,x+3,y,14,4);
-    art(m.k,x-16,y-(m.k==='goblin'?24:18)-air,2,m.k==='goblin'?0:Math.max(0,Math.sin(t))*.5,m.x<w.x);if(m.flash>0)for(let i=0;i<24;i++)F.rect(x+hs(i,3)%30-15,y-air-hs(i,4)%24,2,2,C.white);
+    art(m.k,x-16,y-(m.k==='goblin'?24:18)-air,2,m.k==='goblin'?0:(1-Math.cos(t))*.22,m.x<w.x);if(m.flash>0)for(let i=0;i<24;i++)F.rect(x+hs(i,3)%30-15,y-air-hs(i,4)%24,2,2,C.white);
     F.rect(x-12,y+4,24,3,C.ink);F.rect(x-11,y+5,Math.max(1,22*m.hp/(KIND[m.k][0]+w.wave*3)|0),1,C.r1);}]);
   if(w.buff>0)for(let a=0;a<6.3;a+=.25)F.rect(Math.round(w.x+Math.cos(a+uiT*3)*18),Math.round(w.y+Math.sin(a+uiT*3)*7),2,2,C.au1);
   list.push([w.y,fighter]);list.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
@@ -1966,17 +1966,22 @@ function hairKit(lk,ox,oy,back,put,skin){
     front(){(S[st]||S[0])();}};
 }
 const CLOTH=['8a2430 c83c44 ee7868','24407a 3a68b4 6c9cdc','2c5a30 46884a 7cbc6c','a8761c e4b030 ffdc6c','a84468 e072a0 ffaac8','4a2c70 7450a4 a884d0','a89474 e4d4b0 fff6de','24222c 44404e 6c6878','4a2c1c 7a4c2c ac7848','1c5c60 2c8c8c 64c0b8'].map(s=>s.split(' ').map(h=>rgb(parseInt(h,16))));
+/* 8 attack frames: anticipation, strike, follow-through, recover */
+const ATK_LEAN=[-1,-2,-3,2,5,4,2,0],ATK_CROUCH=[0,1,2,0,2,2,1,0],ATK_STEP=[0,-1,-2,3,6,5,2,0];
+for(const a of[ATK_LEAN,ATK_CROUCH,ATK_STEP])a.splice(0,8,...a.flatMap((v,i,o)=>[v,Math.round((v+(i<7?o[i+1]:0))/2)]));
+const ATK_T=[0,.1,.2,.42,.5,.58,.72,.86,1];
+const atkFrame=p=>{let i=0;while(i<7&&p>=ATK_T[i+1])i++;return i*2+(p>=(ATK_T[i]+ATK_T[i+1])/2?1:0);};
 function model(lk,back,anim,f,view){
   if(view!==undefined)back=view>=3?1:0;const vw=view||0,turn=[0,3,7,0,0][vw];
   const key=JSON.stringify(lk)+back+anim+f+vw;let sp=models.get(key);if(sp)return sp;
   const m=new Map(),r=(x,y,w,h,c)=>{x=Math.round(x);y=Math.round(y);for(let j=0;j<h;j++)for(let i=0;i<w;i++)m.set((x+i)+','+(y+j),c);};
   const race=lk.race||'HUMAN',[sk,sd]=skinOf(lk).map(n=>C[n]),[hc,hd]=HAIR[lk.hair].map(n=>C[n]),[td,tc,tl]=CLOTH[lk.tcol],[ld,lc,ll]=CLOTH[lk.bcol],W_=C.white,au=C.au1;
-  const run=anim==='run',move=run||anim==='walk',ph=f/8*6.283,stride=move?Math.sin(ph)*(run?7:4):0,bob=move?-Math.round(Math.abs(Math.cos(ph))*(run?3:1)):anim==='idle'&&f===1?1:0,x=run?3:0;
+  const run=anim==='run',move=run||anim==='walk',ph=f/16*6.283,stride=move?Math.sin(ph)*(run?7:4):anim==='atk'?ATK_STEP[f]:0,bob=move?-Math.round(Math.abs(Math.cos(ph))*(run?3:1)):anim==='idle'&&f===1?1:0,x=run?3:0;
   const T=lk.top2,Bt=lk.bot,skirt=Bt===3||Bt===4;
   const shoe=lk.shoe===1?[W_,CLOTH[lk.tcol][1]]:lk.shoe===2?[sk,CLOTH[8][1]]:[C.b1,C.b3];
   const leg=(px,s,up,c,d)=>{for(let j=0;j<11;j++){const q=j/10,bare=(Bt===2&&j>4)||(skirt&&j>(Bt===3?3:8)),w=Bt===6?4:5;r(px+s*q,-13+j-up*q,w,1,bare?sk:c);r(px+s*q+w-2,-13+j-up*q,2,1,bare?sd:d);if(Bt===1&&j%3===0)r(px+s*q+1,-13+j-up*q,1,1,ll);}
     if(Bt===5)r(px+s*.5,-8-up/2,3,3,d);r(px+s-1,-3-up,7,3,shoe[0]);r(px+s-1,lk.shoe===2?-2-up:-1-up,7,1,shoe[1]);};
-  const lift=v=>move?Math.max(0,v)*(run?6:3):0;
+  const lift=v=>move?Math.round(Math.max(0,v)*(run?7:3)):0; /* high knee on run, planted when 0 */
   const arm=(px,s,c)=>{const end=T===6?0:T===0?4:T===4?7:8;for(let j=0;j<10;j++)r(px+s*j/9+x,-25+bob+j,4,1,j<end?(T===4?W_:c):sk);r(px+s+x,-16+bob,4,3,sk);};
   const h=-46+bob;
   /* turned heads reuse both hair kits: back-of-head art on the rear columns, fringe art on the face side */
@@ -2040,6 +2045,8 @@ function model(lk,back,anim,f,view){
   if(RSTAT[race].short){ /* stout folk: drop leg rows and lower everything above */
     const k=RSTAT[race].short,squat=[...m].map(([p,c])=>[...p.split(',').map(Number),c]);m.clear();
     for(const[a,b,c]of squat){if(b>=-6-k&&b<-6)continue;m.set(a+','+(b<-6-k?b+k:b),c);}}
+  if(run||anim==='atk'){const cells=[...m];m.clear();for(const[p,c]of cells){let[a,b]=p.split(',').map(Number);
+    if(b<-13){const w=Math.min(1,(-13-b)/20);a+=Math.round((run?4:ATK_LEAN[f])*w);if(anim==='atk')b+=ATK_CROUCH[f];}m.set(a+','+b,c);}}
   const tint=hair.tint,isHair=hair.set;
   const out=new Set();sp=[];for(const[p,c]of m){const[a,b]=p.split(',').map(Number);sp.push(a,b,c);for(const[i,j]of[[1,0],[-1,0],[0,1],[0,-1]]){const q=(a+i)+','+(b+j);if(!m.has(q))out.add(q);}}
   for(const p of out){const[a,b]=p.split(',').map(Number);
@@ -2049,10 +2056,11 @@ function model(lk,back,anim,f,view){
 const paint=(sp,x,y,flip)=>{for(let i=0;i<sp.length;i+=3){const X=x+(flip?-sp[i]:sp[i]),Y=y+sp[i+1];if(X>=0&&X<480&&Y>=0&&Y<270)F.d[Y*480+X]=sp[i+2];}};
 person=function(lk,x,y,dir,moving,t=0,run){
   x=Math.round(x);y=Math.round(y);const T=uiT+(t||0),V=dir>=10?VIEW[dir-10]:null,flip=V?V[1]:dir&1;
-  const anim=moving?run?'run':'walk':T%3.4<.14?'blink':'idle',f=moving?Math.floor(T*(run?14:10))%8:anim==='idle'&&Math.sin(T*2.4)>.2?1:0;
-  shadow(F.d,480,x+4,y,14,5);
+  const anim=moving?run?'run':'walk':T%3.4<.14?'blink':'idle',f=moving?Math.floor(T*(run?28:20))%16:anim==='idle'&&Math.sin(T*2.4)>.2?1:0;
+  const air=run&&moving?Math.round(Math.max(0,Math.sin((f%8-1)/6*Math.PI))*3):0; /* suspension frames */
+  shadow(F.d,480,x+1,y,(moving&&!run&&f%8===0?15:14)-air*2,5-(air>1?1:0));
   if(run&&moving)for(let i=1;i<4;i++){const q=(T*3+i/3)%1;F.disc(x+(V?-Math.round(Math.cos((dir-10)*Math.PI/4)):flip?1:-1)*Math.round(6+q*16),y-Math.round(q*6)+((V?dir>=15:dir&2)?6:-2),Math.round(3-q*2),C.w2);}
-  paint(V?model(lk,0,anim,f,V[0]):model(lk,dir>>1&1,anim,f),x,y,flip);
+  paint(V?model(lk,0,anim,f,V[0]):model(lk,dir>>1&1,anim,f),x,y-air,flip);
 };
 bakeTiles=function(){
   const st=[0x5d5142,0x857459,0xa8946c,0xc3ae7e,0xd9c693].map(rgb),lf=[0x1f3a22,0x36592b,0x527a31,0x74993a,0x9dba4c].map(rgb),road=[],grass=[],tuft=[];
@@ -2486,13 +2494,16 @@ function armSprite(lk,sx,sy,hx,hy){const[sk,sd]=skinOf(lk).map(n=>C[n]),[td,tc,t
 /* one call draws hero + weapon, layered by facing; s = pixel size, clip = [x0,y0,x1,y1] */
 function rig(lk,held,X,Y,o){
   const{p=-1,flip=false,back=false,moving=false,s:z=1,clip=[0,0,W,H],skill=0,oct}=o,T=uiT,k=flip?-1:1;
-  const anim=moving?'run':p<0&&T%3.4<.14?'blink':'idle',f=moving?Math.floor(T*14)%8:anim==='idle'&&Math.sin(T*2.4)>.2?1:0;
-  const bob=moving?-Math.round(Math.abs(Math.cos(f/8*6.283))*3):f===1&&anim==='idle'?1:0,lean=moving?3:0,short=RSTAT[lk.race]?RSTAT[lk.race].short:0;
+  const anim=moving?'run':p<0&&T%3.4<.14?'blink':'idle',f=moving?Math.floor(T*28)%16:anim==='idle'&&Math.sin(T*2.4)>.2?1:0;
+  const bob=moving?-Math.round(Math.abs(Math.cos(f/16*6.283))*3):f===1&&anim==='idle'?1:0,lean=moving?3:0,short=RSTAT[lk.race]?RSTAT[lk.race].short:0;
   const put=(sp,dx,dy,mirror=flip)=>{for(let i=0;i<sp.length;i+=3){const a=X+((mirror?-(dx+sp[i]):dx+sp[i]))*z,b=Y+(dy+sp[i+1])*z;if(a>=clip[0]&&a+z<=clip[2]&&b>=clip[1]&&b+z<=clip[3])F.rect(a,b,z,z,sp[i+2]);}};
   let[ang,hx,hy]=REST[held],phase=-1,behind=0,idx=-1;
-  if(p>=0){const keys=SWING[held];if(keys){idx=keys.findIndex(q=>p<q[0]);if(idx<0)idx=keys.length-1;[,ang,hx,hy,phase=-1,behind=0]=keys[idx];}}
-  const drop=bob+short;hx+=lean;hy+=drop;
-  const shoulder=[7+lean,-24+drop];
+  if(p>=0){const keys=SWING[held];if(keys){idx=keys.findIndex(q=>p<q[0]);if(idx<0)idx=keys.length-1;[,ang,hx,hy,phase=-1,behind=0]=keys[idx];
+    const[t0,a0,x0,y0]=idx?keys[idx-1]:[0,...REST[held]],u=Math.max(0,Math.min(1,(p-t0)/(keys[idx][0]-t0))),e=u*u*(3-2*u);
+    ang=a0+(ang-a0)*e;hx=Math.round(x0+(hx-x0)*e);hy=Math.round(y0+(hy-y0)*e);}}
+  const af=p>=0&&!moving&&z===1?atkFrame(p):-1,al=af<0?0:ATK_LEAN[af];
+  const drop=bob+short+(af<0?0:ATK_CROUCH[af]);hx+=lean+al;hy+=drop;
+  const shoulder=[7+lean+al,-24+drop];
   const twin=held==='DAGGER'||held==='GAUNTLET';
   const offHand=()=>{if(!twin)return;let a=held==='DAGGER'?165:90,x=-10+lean,y=-16+drop;
     if(p>=.54&&p<.66){a=held==='DAGGER'?110:90;x=15;y=-19+drop;}
@@ -2525,7 +2536,11 @@ function rig(lk,held,X,Y,o){
     if(held==='WHIP'&&p<.42){const[x0,y0]=tip(7);for(let i=0;i<22;i+=2)put(LASHSP,x0-i,y0+Math.round(Math.sin(i*.3)*4+i*.5));}};
   const body=()=>{person({...lk,armed:held==='GAUNTLET'&&p<0?0:1},X,Y,oct&&p<0?oct:(back?2:0)+(flip?1:0),moving,0,moving);};
   const bodyScaled=()=>{const sp=model({...lk,armed:1},back?1:0,anim,f);put(sp,0,0);};
-  const draw=z===1?body:bodyScaled;
+  const strikeBody=()=>{shadow(F.d,480,X+k*Math.round(al/2),Y,14+Math.abs(al),5);paint(model({...lk,armed:1},back?1:0,'atk',af),X,Y,flip);};
+  const draw=z!==1?bodyScaled:af>=0?strikeBody:body;
+  /* weapon's floor shadow: flattened onto the ground plane, each pixel shaded once */
+  if(z===1&&HELD[held]&&held!=='BOW'&&held!=='CROSSBOW'){const sp=HELD[held][deg24(ang)],seen=new Set();
+    for(let i=0;i<sp.length;i+=3){const a=X+k*(hx+sp[i]),b=Y+2-Math.round((hy+sp[i+1])*.15);if((a+b)&1||seen.has(b*W+a))continue;seen.add(b*W+a);shadeAt(a,b);}}
   if(back){const through=p>=.54&&p<.66;effects();weaponArm();if(through)offHand();draw();if(!through)offHand();}
   else if(behind){if(twin)offHand();weaponArm();draw();effects();}
   else{draw();offHand();weaponArm();effects();}
@@ -3384,8 +3399,8 @@ function bookPage(){
   if(noteT>0&&tab==='game')mid(note,130,160,C.r0);
 }
 function drawBook(){
-  const under=F.d.slice();bookPage();
-  const f=book.flip;
+  const under=F.d.slice(),f=book.flip;
+  if(f&&f.now)F.d.set(f.now);else{bookPage();if(f)f.now=F.d.slice();}
   if(f){const e=ease(f.p),edge=lerp(f.back?18:462,f.back?462:18,e)|0,w=(Math.sin(Math.PI*e)*56|0)+2,s=f.back?-1:1;
     for(let y=24;y<264;y++){for(let x=18;x<462;x++)if((x-edge)*s<0)F.d[y*480+x]=f.old[y*480+x];
       for(let i=0;i<w+14;i++){const x=edge+i*s,lift=Math.round(Math.sin(i/w*3)*5*Math.sin(Math.PI*e));if(x<18||x>=462||y<26+lift||y>=262-lift)continue;
