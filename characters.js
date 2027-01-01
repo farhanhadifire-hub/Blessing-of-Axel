@@ -636,7 +636,7 @@ function rig(lk,held,X,Y,o){
     if(held==='WHIP'&&p<.42){const[x0,y0]=tip(7);for(let i=0;i<22;i+=2)put(LASHSP,x0-i,y0+Math.round(Math.sin(i*.3)*4+i*.5));}};
   const body=()=>{person({...lk,armed:held==='GAUNTLET'&&p<0?0:1},X,Y,oct&&p<0?oct:(back?2:0)+(flip?1:0),moving,0,moving);};
   const bodyScaled=()=>{const sp=model({...lk,armed:1},back?1:0,anim,f);put(sp,0,0);};
-  const strikeBody=()=>{shadow(F.d,480,X+k*Math.round(al/2),Y,14+Math.abs(al),5);paint(model({...lk,armed:1},back?1:0,'atk',af),X,Y,flip);};
+  const strikeBody=()=>{shadow(F.d,480,X+k*Math.round(al/2),Y,14+Math.abs(al),5);const V=oct&&VIEW[oct-10];paint(model({...lk,armed:1},back?1:0,'atk',af,V?V[0]:undefined),X,Y,V?V[1]:flip);};
   const draw=z!==1?bodyScaled:af>=0?strikeBody:body;
   /* weapon's floor shadow: flattened onto the ground plane, each pixel shaded once */
   if(z===1&&HELD[held]&&held!=='BOW'&&held!=='CROSSBOW'){const sp=HELD[held][deg24(ang)],seen=new Set();
