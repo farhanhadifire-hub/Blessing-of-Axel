@@ -312,7 +312,7 @@ const KIND={slime:[30,8,12,40],bat:[22,10,16,60],goblin:[55,14,25,38],bandit:[45
 let peace=0;
 const banditLook=n=>({...npcLook(n.i),...(n.k==='fiend'?{race:'DEMON'}:{tcol:0,bcol:0}),neck:1});
 /* touching a bandit opens the usual fight screen with that one enemy kind */
-function ambush(n){toWild();const hp=KIND[n.k][0]+3;peace=5;wild.foe=n;wild.mobs=[0,1].map(i=>({k:n.k,x:340+i*60,y:110+i*70,hp,max:hp,flash:0,burn:0,i:n.i+i}));say('BANDIT AMBUSH!');}
+function ambush(n){toWild();const hp=KIND[n.k][0]+3;peace=5;wild.foe=n;wild.mobs=[0,1].map(i=>({k:n.k,x:340+i*60,y:110+i*70,hp,max:hp,flash:0,burn:0,i:n.i+i}));say(n.k.toUpperCase()+' ATTACK!');}
 /* chase when close, give up past the slum, never attack straight after a fight */
 function stepBandits(dt){const h=hero_;peace-=dt;
   for(const n of city_.bandits){const d=Math.hypot(h.x-n.x,h.y-n.y);if(d>60)continue;
@@ -355,7 +355,7 @@ function stepWild(dt){const w=wild;w.t+=dt;w.inv-=dt;noteT-=0;
     if(bite&&w.inv<=0&&!(w.buff>0&&(raceOf()==='DWARF'||raceOf()==='GOBLIN'))){w.inv=1;const more=P.tr.includes(6)&&P.hp>maxHp()/2?1.25:1,hurt=Math.round(atk*more*(raceOf()==='DWARF'?.8:1)*(1-.5*lv(6))*(1-.05*(look.armor||0)));P.hp-=hurt;w.sparks.push({x:w.x,y:w.y-50,t:0,v:hurt});}}
   for(const m of w.mobs.filter(m=>m.hp<=0)){P.gold+=Math.round((KIND[m.k][2]>>1)*fam('LUCK')*(1+lv(7)));P.xp+=Math.round(KIND[m.k][2]*(raceOf()==='HUMAN'?1.1:1));if(P.quest>=0)P.quest++;}
   w.mobs=w.mobs.filter(m=>m.hp>0);while(P.xp>=P.lvl*60){P.xp-=P.lvl*60;P.lvl++;P.atk+=2;P.hp=maxHp();P.mp=maxMp();}
-  P.mp=Math.min(maxMp(),P.mp+dt*2);w.sparks=w.sparks.filter(p=>(p.t+=dt)<.6);if(!w.mobs.length){if(w.foe){city_.bandits.splice(city_.bandits.indexOf(w.foe),1);peace=5;wild=null;goal=null;say('BANDIT DEFEATED');store();}else spawn();}
+  P.mp=Math.min(maxMp(),P.mp+dt*2);w.sparks=w.sparks.filter(p=>(p.t+=dt)<.6);if(!w.mobs.length){if(w.foe){city_.bandits.splice(city_.bandits.indexOf(w.foe),1);peace=5;wild=null;goal=null;say(w.foe.k.toUpperCase()+' DEFEATED');store();}else spawn();}
   if(P.hp<=0){P.gold>>=1;P.hp=maxHp();wild=null;goal=null;store();}}
 function fighter(){const w=wild,save=[OX,OY,SC,face,uiT,fx,skill],p=1-w.atk/.7,under=F.d.slice();
   OX=200;OY=100;SC=1;face=0;skill=w.sk;uiT=w.atk>0?3.6*9+2.4+p*1.2:uiT%2.4;F.d.fill(CLEAR);hero2d('HUMAN',false,KINDS[arm]);

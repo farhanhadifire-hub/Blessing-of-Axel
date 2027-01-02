@@ -449,7 +449,7 @@ function isoDraw(){
       else{const q=Math.floor(uiT*4+b.i)%4;F.rect(tx,ty-7,1,8,INK);F.disc(tx,ty-8,2+(q&1),LIT[1+(q>>1)]);}}]);}
   for(const n of folk){const[X,Y]=toScr(n.x,n.y),x=Math.round(X-camx),y=Math.round(Y-camy-hAt(n.x,n.y));if(x<-20||x>500||y<0||y>330)continue;list.push([(n.x|0)+(n.y|0)+1.5,()=>person(npcLook(n.i),x,y,face4((n.dx-n.dy)*16,(n.dx+n.dy)*8),true,n.i)]);}
   for(const n of city_.bandits){const[X,Y]=toScr(n.x,n.y),x=Math.round(X-camx),y=Math.round(Y-camy-hAt(n.x,n.y));if(x<-20||x>500||y<0||y>330)continue;const dx=n.dx||0,dy=n.dy||0;
-    list.push([(n.x|0)+(n.y|0)+1.5,()=>{person(banditLook(n),x,y,face4((dx-dy)*16,(dx+dy)*8),!!(dx||dy),n.i);mid(n.chase?'!':'THUG',x,y-58,LIT[n.chase?3:1],1,INK);}]);}
+    list.push([(n.x|0)+(n.y|0)+1.5,()=>{if(ROAM[n.k])return roamer(n,x,y);person(banditLook(n),x,y,face4((dx-dy)*16,(dx+dy)*8),!!(dx||dy),n.i);mid(n.chase?'!':'THUG',x,y-58,LIT[n.chase?3:1],1,INK);}]);}
   list.push([(BPOS[0]|0)+(BPOS[1]|0)+1.4,drawBoard]);
   list.push([(h.x|0)+(h.y|0)+1.5,()=>person(look,240,Math.round(hy-hz)-camy,h.d,h.moving,0,h.run)]);list.sort((a,b)=>a[0]-b[0]).forEach(e=>e[1]());
   for(const b of city_.B){const[x,y]=doorPt(b,.3);if(b.nodoor||Math.hypot(h.x-x,h.y-y)>1.8)continue;const[X,Y]=toScr(x,y),n=title_i(b)[0],w=textW(n)+12;scrap(X-camx-(w>>1),Y-camy+8-b.e*LV,w,15,3);mid(n,X-camx,Y-camy+12-b.e*LV,C.b0);break;}

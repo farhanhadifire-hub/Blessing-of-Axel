@@ -47,12 +47,7 @@ function bookPage(){
       row('bksave'+i,book.sure==='s'+i?'SURE?':'SAVE',256,y+27,70,()=>saveTo(i));
       if(v)row('bkload'+i,'LOAD',340,y+27,70,()=>through(()=>{autosave();book=null;resume(i);}));});
   }else if(tab==='animals'){
-    const k=Object.keys(BEAST)[page],[home,threat,note_]=BEAST[k];
-    mid(k.toUpperCase(),130,40,C.r0,2,C.p2);frame(66,66,128,112);
-    art(k,130-ART[k][0].length*3,k==='bat'?98:k==='slime'?94:88,6,Math.max(0,Math.sin(uiT*4))*.5);
-    mid(home,130,183,C.b0);text('THREAT',70,208,C.p3);for(let i=0;i<threat;i++)art('sword',116+i*22,201,2);
-    text('DROPS',70,232,C.p3);art('coin',116,227,2);
-    mid('FIELD NOTES',350,48,C.r0);lines(note_,262,80);text('HEALTH '+KIND[k][0],262,150,C.p3);
+    guidePages(page);
   }else if(tab==='lore'||(tab==='map'&&page)){
     const i=tab==='lore'?page:page-1,c=CITIES[i],[tx,ty]=townAt(c),hx_=townAt(CITIES[0]);
     if(tab==='map'){const e=ease(Math.min(1,book.zoomT)),a=world0();F.rect(33,39,196,196,C.ink);chart(lerp(a.x,tx,e),lerp(a.y,ty,e),lerp(a.z,.9,e),35,41,192,192);}
