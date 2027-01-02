@@ -73,17 +73,18 @@ const ATK_T=[0,.1,.2,.42,.5,.58,.72,.86,1];
 const atkFrame=p=>{let i=0;while(i<7&&p>=ATK_T[i+1])i++;return i*2+(p>=(ATK_T[i]+ATK_T[i+1])/2?1:0);};
 function model(lk,back,anim,f,view){
   if(view!==undefined)back=view>=3?1:0;const vw=view||0,turn=[0,3,7,0,0][vw];
-  const key=JSON.stringify(lk)+back+anim+f+vw;let sp=models.get(key);if(sp)return sp;
+  const key=JSON.stringify(lk)+back+anim+f+vw+(view===0);let sp=models.get(key);if(sp)return sp;
   const m=new Map(),r=(x,y,w,h,c)=>{x=Math.round(x);y=Math.round(y);for(let j=0;j<h;j++)for(let i=0;i<w;i++)m.set((x+i)+','+(y+j),c);};
   const race=lk.race||'HUMAN',[sk,sd]=skinOf(lk).map(n=>C[n]),[hc,hd]=HAIR[lk.hair].map(n=>C[n]),[td,tc,tl]=CLOTH[lk.tcol],[ld,lc,ll]=CLOTH[lk.bcol],W_=C.white,au=C.au1;
   const run=anim==='run',move=run||anim==='walk',ph=f/16*6.283,stride=move?Math.sin(ph)*(run?7:4):anim==='atk'?ATK_STEP[f]:0,bob=move?-Math.round(Math.abs(Math.cos(ph))*(run?3:1)):anim==='idle'&&f===1?1:0,x=run?3:0;
   const T=lk.top2,Bt=lk.bot,skirt=Bt===3||Bt===4;
   const shoe=lk.shoe===1?[W_,CLOTH[lk.tcol][1]]:lk.shoe===2?[sk,CLOTH[8][1]]:[C.b1,C.b3];
-  const leg=(px,s,up,c,d)=>{for(let j=0;j<11;j++){const q=j/10,bare=(Bt===2&&j>4)||(skirt&&j>(Bt===3?3:8)),w=Bt===6?4:5;r(px+s*q,-13+j-up*q,w,1,bare?sk:c);r(px+s*q+w-2,-13+j-up*q,2,1,bare?sd:d);if(Bt===1&&j%3===0)r(px+s*q+1,-13+j-up*q,1,1,ll);}
+  const leg=(px,s,up,c,d)=>{const knee=kneeOf(up);for(let j=0;j<11;j++){const q=j/10,bare=(Bt===2&&j>4)||(skirt&&j>(Bt===3?3:8)),w=Bt===6?4:5,X=px+s*q+Math.sin(q*3.1416)*knee;r(X,-13+j-up*q,w,1,bare?sk:c);r(X+w-2,-13+j-up*q,2,1,bare?sd:d);if(Bt===1&&j%3===0)r(X+1,-13+j-up*q,1,1,ll);}
     if(Bt===5)r(px+s*.5,-8-up/2,3,3,d);r(px+s-1,-3-up,7,3,shoe[0]);r(px+s-1,lk.shoe===2?-2-up:-1-up,7,1,shoe[1]);};
   const lift=v=>move?Math.round(Math.max(0,v)*(run?7:3)):0; /* high knee on run, planted when 0 */
-  const arm=(px,s,c)=>{const end=T===6?0:T===0?4:T===4?7:8;for(let j=0;j<10;j++)r(px+s*j/9+x,-25+bob+j,4,1,j<end?(T===4?W_:c):sk);r(px+s+x,-16+bob,4,3,sk);};
+  const arm=(px,s,c)=>{const elbow=elbowOf(s);const end=T===6?0:T===0?4:T===4?7:8;for(let j=0;j<10;j++)r(px+s*j/9+Math.sin(j/9*3.1416)*elbow+x,-25+bob+j,4,1,j<end?(T===4?W_:c):sk);r(px+s+x,-16+bob,4,3,sk);};
   const h=-46+bob;
+  const side=view===0||view===4?0:1,acting=move||anim==='atk',kneeOf=up=>side*(acting?Math.min(4,1+up*.7):0),elbowOf=s=>side*(acting?-Math.min(3,1+Math.abs(s)*.3):0);
   /* turned heads reuse both hair kits: back-of-head art on the rear columns, fringe art on the face side */
   const clip=keep=>(X,Y,w,hh,c)=>{for(let j=0;j<hh;j++)for(let i=0;i<w;i++)if(keep(Math.round(X)+i-x,Math.round(Y)+j-h))r(X+i,Y+j,1,1,c);};
   let hair=hairKit(lk,x,h,back,r,sk);
