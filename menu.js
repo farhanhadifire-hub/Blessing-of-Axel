@@ -22,9 +22,7 @@ function saveTo(j){
   autosave();book.sure='';say('SAVED IN SLOT '+(j+1));
 }
 function chart(cx,cy,z,X,Y,w,h){
-  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const x=cx+(i-w/2)*z|0,y=cy+(j-h/2)*z|0,n=hs(x,y)%1000;let c=ROOF[1][(i+j*3+(uiT*6|0))%11?2:1];
-    if(x>=0&&y>=0&&x<N&&y<N){const k=y*N+x,t=city_.g[k],o=city_.bio[k];
-      if(t!==4)c=t===7?WOOD3[2]:t===1?STONE[n<200?2:3]:t===8?(city_.E[k]>4?SNOW[2]:STONE[n<300?0:1]):t===2?ROOF[(city_.B[city_.own[k]]?.roof||0)%ROOF.length][1]:o===1?SNOW[n<120?1:2]:o===2?C.pa2:o===3?LIT[n<300?1:2]:city_.tr[k]?GRASS[0]:GRASS[n<150?1:2];}
+  for(let j=0;j<h;j++)for(let i=0;i<w;i++){const x=cx+(i-w/2)*z|0,y=cy+(j-h/2)*z|0,c=x>=0&&y>=0&&x<N&&y<N?inkAt(y*N+x):C.pa1;
     F.set(X+i,Y+j,c);}
 }
 const lines=(a,x,y,c=C.b0)=>a.forEach((s,i)=>text(s,x,y+i*14,c));

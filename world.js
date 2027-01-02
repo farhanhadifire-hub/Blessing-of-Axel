@@ -223,12 +223,8 @@ addEventListener('wheel',e=>{if(hero_&&showMap)zoomBy(e.deltaY<0?1:-1);},{passiv
 function bigMap(h){const L=6,T=24,w=344,ht=220,z=TPP[zoom];
   /* zoom 0 shows the whole kingdom; closer levels follow the player */
   const x0=zoom?h.x-w*z/2:KX-(w*z-1600)/2,y0=zoom?h.y-ht*z/2:KY-(ht*z-736)/2,key=zoom+','+(x0/z|0)+','+(y0/z|0);
-  if(key!==mapKey){mapKey=key;for(let j=0;j<ht;j++)for(let i=0;i<w;i++){const x=x0+i*z|0,y=y0+j*z|0;let c=ROOF[1][2];
-    if(x>=0&&y>=0&&x<N&&y<N){const k=y*N+x,t=city_.g[k],b=city_.bio[k],n=zoom>1?hs(x*3+(i&1),y*3+(j&1)):500;
-      c=t===4?ROOF[1][n<80?1:2]:t===7?WOOD3[2]:t===1?STONE[n<200?2:3]:t===8?(city_.E[k]>4?SNOW[2]:STONE[n<300?0:1]):
-        t===2&&zoom?(city_.own[k-1]!==city_.own[k]||city_.own[k-N]!==city_.own[k]?INK:ROOF[(city_.B[city_.own[k]].roof||0)%ROOF.length][1]):
-        zoom&&city_.E[k]!==city_.E[k+N]?STONE[1]:b===1?SNOW[n<120?1:2]:b===2?C.pa2:b===3?LIT[n<300?1:2]:city_.tr[k]||(!zoom&&city_.tr[k+1])?GRASS[0]:GRASS[n<150?1:2];
-      if(zoom===3&&city_.O[k]===10&&n<300)c=C.white;}
+  if(key!==mapKey){mapKey=key;for(let j=0;j<ht;j++)for(let i=0;i<w;i++){const x=x0+i*z|0,y=y0+j*z|0;let c=C.pa1;
+    if(x>=0&&y>=0&&x<N&&y<N)c=inkAt(y*N+x);
     mapBuf[j*w+i]=c;}}
   scrap(2,2,476,266,8);F.rect(L-2,T-2,w+4,ht+4,INK);for(let j=0;j<ht;j++)F.d.set(mapBuf.subarray(j*w,(j+1)*w),(T+j)*480+L);
   const to=(x,y)=>[L+(x-x0)/z|0,T+(y-y0)/z|0],mark=(x,y,m,fn)=>{const[X,Y]=to(x,y);if(X>L+m&&Y>T+m&&X<L+w-m&&Y<T+ht-m)fn(X,Y);};

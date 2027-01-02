@@ -363,13 +363,10 @@ function prop(p,x,y,X,Y){if(p===3||p===4||p===5||p===11||p===13)return prop2(p,x
   else if(p===13){R_(-13,-26,2,27,W0);R_(12,-26,2,27,W0);R_(-14,-27,29,18,W1);R_(-16,-31,33,4,ROOF[0][1]);for(const[u,v]of[[-11,-24],[-2,-22],[6,-25]]){R_(u,v,7,10,C.white);R_(u+1,v+2,5,1,INK);R_(u+1,v+5,4,1,INK);}}
   else{R_(-5,-13,11,14,INK);R_(-4,-12,9,12,STONE[1]);R_(-6,-15,13,3,STONE[2]);R_(-2,-11,2,10,STONE[3]);}}
 const LANDMARKS=[['PLAZA',122,122],['CASTLE',198,30],['MARKET',172,112],['TAVERN',108,200],['TEMPLE',118,34],['GORGE',155+S,40],['LAKE',61,165+S]];
-const mini=(i)=>{const k=city_.g[i],e=city_.E[i],b=city_.own[i];
-  if(b>=0){const edge_=city_.own[i+1]!==b||city_.own[i-1]!==b||city_.own[i+N]!==b||city_.own[i-N]!==b,r=city_.B[b];return edge_?INK:r.castle?STONE[3]:ROOF[r.roof][1];}
-  if(city_.lava[i])return LIT[1];if(k===1&&city_.dirt[i])return C.pa2;
-  return k===4?ROOF[1][2]:k===7?WOOD3[2]:k===5||k===6?C.white:k===8?(e>=6?SNOW[2]:STONE[1]):k===1?STONE[3]:city_.bio[i]?[SNOW[1],C.pa2,LIT[1],STONE[0]][city_.bio[i]-1]:e<0?GRASS[0]:GRASS[Math.min(3,1+e)];};
+const mini=i=>inkAt(i);
 function minimap(h,left,top,w,ht,labels){
   const x0=Math.max(0,Math.min(N-w,(h.x|0)-(w>>1))),y0=Math.max(0,Math.min(N-ht,(h.y|0)-(ht>>1)));
-  F.rect(left-2,top-2,w+4,ht+4,INK);
+  F.rect(left-3,top-3,w+6,ht+6,C.b0);F.rect(left-2,top-2,w+4,ht+4,C.pa2);F.rect(left-1,top-1,w+2,ht+2,C.b0);
   for(let y=0;y<ht;y++)for(let x=0;x<w;x++)F.d[(top+y)*480+left+x]=mini((y0+y)*N+x0+x);
   const dot=(x,y,r,c)=>{const X=(x|0)-x0,Y=(y|0)-y0;if(X>=r&&Y>=r&&X<w-r&&Y<ht-r)F.rect(left+X-r,top+Y-r,r*2+1,r*2+1,c);};
   for(const n of folk)dot(n.x,n.y,0,LIT[2]);

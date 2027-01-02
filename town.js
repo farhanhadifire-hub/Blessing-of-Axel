@@ -37,13 +37,12 @@ const points=s=>10-[...s].reduce((n,i)=>n+TRAITS[i][1],0);
 console.assert(points(new Set([0,6]))===11,'trait points');
 const oldCreator=creator;
 creator=function(){
-  if(page<7)perksOK=false;
-  if(page!==7||perksOK){oldCreator();if(page===8){const b=hits.find(h=>h.id==='begin');if(b){const f=b.fn,k=freeSlot();b.fn=()=>{f();if(saves[k]){saves[k].traits=[...picked];saves[k].town=CITIES[spot][0];keep('saves',saves);}picked=new Set();};}}return;}
+  if(page!==4){oldCreator();if(page===5){const b=hits.find(h=>h.id==='begin');if(b){const f=b.fn,k=freeSlot();b.fn=()=>{f();if(saves[k]){saves[k].traits=[...picked];saves[k].town=CITIES[spot][0];keep('saves',saves);}picked=new Set();};}}return;}
   mid('PICK YOUR TRAITS',240,22,C.r0,2,C.p2);mid('POINTS LEFT: '+points(picked),240,42,C.b0);
   mid('GOOD',140,54,C.g1);mid('BAD',340,54,C.r0);
   TRAITS.forEach(([n,c],i)=>button('t'+i,n+(c>0?'  -':'  +')+Math.abs(c),i<6?46:246,66+(i%6)*26,188,()=>{const s=new Set(picked);s.has(i)?s.delete(i):s.add(i);if(points(s)>=0)picked=s;else say('NOT ENOUGH POINTS');},20,picked.has(i)));
   if(noteT>0)mid(note,240,223,C.r0);
-  button('next','NEXT',300,232,100,()=>perksOK=true);
+  button('next','NEXT',300,232,100,()=>go(5));
 };
 /* heroes: names and distinct looks */
 const NAMES=['BRAM','KOFI','FINN','SVEN','DARO','ELSA','NIA','ROSA','ZARA','MIKA'];
@@ -78,7 +77,7 @@ let kb=false;const inner=creator;
 creator=function(){
   inner();
   if(page!==1){kb=false;return;}
-  hits.push({id:'name',x:260,y:48,w:136,h:24,fn:()=>kb=true});
+  hits.push({id:'name',x:196,y:42,w:130,h:17,fn:()=>kb=true});
   if(!kb)return;
   hits=[];scrap(16,108,406,142,99);
   const key=(k,x,y,w,fn)=>button('k'+k,k,x,y,w,fn,28);
@@ -316,7 +315,8 @@ function toWild(){
     for(let i=0;i<14;i++){const x=hs(i,21)%480,y=i<8?30+hs(i,22)%16:236+hs(i,22)%30;shadow(field.d,480,x+10,y+12,24,7);for(const[a,b,r,c]of[[0,0,14,'g1'],[-3,-4,10,'g2'],[-6,-8,5,'g4']])field.disc(x+a,y+b,r,C[c]);}}
   wild={x:80,y:150,left:false,atk:0,sk:0,hit:false,inv:0,buff:0,cd:0,mobs:[],sparks:[],t:0,wave:0};goal=null;keys.clear();spawn();}
 function spawn(){wild.wave++;for(let i=0;i<2+Math.min(3,wild.wave>>1);i++){const k=['slime','bat','goblin'][(i+wild.wave)%3];wild.mobs.push({k,x:360+hs(i,wild.wave)%100,y:80+hs(wild.wave,i)%140,hp:KIND[k][0]+wild.wave*3,max:KIND[k][0]+wild.wave*3,flash:0,burn:0});}}
-function strike(n){const W_=wild;if(W_.atk>0)return;const cost=[0,8,15][n];if(P.mp<cost){say('NOT ENOUGH MANA');return;}P.mp-=cost;Object.assign(W_,{atk:.7,sk:n,hit:false});goal=null;}
+function strike(n){const W_=wild;if(W_.atk>0||n>=moves())return;const cost=[0,8,15][n];if(P.mp<cost){say('NOT ENOUGH MANA');return;}P.mp-=cost;Object.assign(W_,{atk:.7,sk:n,hit:false});goal=null;}
+function moves(){return 1+(P.lvl>=10)+(P.lvl>=25);}
 function hit(m,mul){const r=raceOf(),held=KINDS[arm];
   let d=P.atk*mul*RC().atk*fam('STRENGTH')*(held===POWER[r][1]?1.25:1);
   if(r==='ELF'&&(wild.buff>0||Math.random()<.2))d*=1.5;
@@ -363,7 +363,7 @@ function drawWild(){const w=wild;camx=camy=0;F.d.set(field.d);
   for(const p of w.sparks){const x=Math.round(p.x),y=Math.round(p.y-p.t*30),r=3+p.t*20|0;if(p.t<.25)for(let i=0;i<8;i++){const a=i*.785;F.rect(x+Math.cos(a)*r|0,y+Math.sin(a)*r|0,2,2,C[i%2?'au1':'white']);}mid(''+p.v,x,y-12,C.white);}
   bar(4,P.hp,maxHp(),'r1','HP');bar(19,P.mp,maxMp(),'gem','MP');bar(34,P.xp,P.lvl*60,'au1','XP');badge(4,50);
   button('race',w.cd>0?RC().active+' '+Math.ceil(w.cd):RC().active,370,224,102,ability,18,w.buff>0);mid('LV '+P.lvl+'  WAVE '+w.wave+'  GOLD '+P.gold,250,8,C.white);
-  SKILLS[KINDS[arm]].forEach((n,i)=>button('use'+i,n,8+i*106,246,102,()=>strike(i),20,w.atk>0&&w.sk===i));
+  SKILLS[KINDS[arm]].slice(0,moves()).forEach((n,i)=>button('use'+i,n,8+i*106,246,102,()=>strike(i),20,w.atk>0&&w.sk===i));
   button('drink','POTION '+P.pots,330,246,76,drink,20);button('home','TOWN',412,246,60,()=>{wild=null;goal=null;store();},20);
   if(noteT>0)mid(note,240,230,C.white);}
 function badge(x,y){const q=RC(),t=raceOf()+' - '+q.passive,w=textW(t)+26;scrap(x,y,w,15,11);

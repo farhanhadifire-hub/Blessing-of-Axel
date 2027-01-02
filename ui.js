@@ -490,56 +490,40 @@ function choose(){
     hits.push({id:'pic'+i,x,y,w:64,h:76,fn:()=>Object.assign(look,b)});});
   OX=44;OY=58;SC=2;face=f;
 }
+let flipWho='';
 function creator(){
   look.race=(flip===null&&RACES[roll.rc])||'HUMAN';
-  mid(['PICK YOUR HERO','CREATE HERO','YOUR FAMILY','CUSTOMISE','YOUR RACE','CHOOSE YOUR JOB','CHOOSE WEAPON','YOUR BAG','WORLD MAP'][page],page?240:214,22,C.r0,2,C.p2);
-  text(page+'/8',396,26,C.b1);
-  const f=roll.f,race=RACES[roll.rc]||'HUMAN',busy=flip!==null,full=hero.trim()+' '+(f?f.name:'');
-  if(page===0){
-  }else if(page===1){
+  mid(['','CREATE HERO','YOUR FATE','YOUR PATH','','WORLD MAP'][page],240,22,C.r0,2,C.p2);
+  text(page+'/5',396,26,C.b1);
+  const f=roll.f,race=RACES[roll.rc]||'HUMAN',full=hero.trim()+' '+(f?f.name:'');
+  if(page===1){
     hero2d('HUMAN');turner();
-    text('FIRST NAME',190,56,C.b0);
-    F.rect(260,48,136,24,C.p3);F.rect(261,49,134,22,C.p1);nameLine(268,52);
-    const row=(label,key,list,y,show,sw)=>{text(label,190,y+4,C.b0);if(sw){F.rect(276,y+1,13,13,C.ink);F.rect(277,y+2,11,11,C[list[look[key]][0]]);}
-      button(key,'< '+show+' >',296,y,110,()=>look[key]=(look[key]+1)%list.length);};
-    row('SKIN','skin',SKIN,78,'TONE '+(look.skin+1),1);
-    row('EYE COLOUR','eyes',EYE,101,['BROWN','BLUE','GREEN','GREY','AMBER'][look.eyes],1);
-    row('HAIR COLOUR','hair',HAIR,124,['BLACK','BROWN','AUBURN','BLONDE','RED','WHITE','BLUE','PURPLE'][look.hair],1);
-    row('HAIRSTYLE','hair2',HAIRS,147,HAIRS[look.hair2]);
-    row('HEIGHT','height',HEIGHTS,170,HEIGHTS[look.height]);
-    button('next','NEXT',296,200,110,()=>{if(!hero.trim()){say('WRITE A NAME FIRST');return;}go(2);});
+    text('NAME',160,47,C.b0);F.rect(196,42,130,17,C.p3);F.rect(197,43,128,15,C.p1);nameLine(202,43);
+    const rows=[['SKIN','skin',SKIN,SKIN.map((v,i)=>'TONE '+(i+1))],['EYES','eyes',EYE,['BROWN','BLUE','GREEN','GREY','AMBER']],['HAIR','hair',HAIR,['BLACK','BROWN','AUBURN','BLONDE','RED','WHITE','BLUE','PURPLE']],['STYLE','hair2',HAIRS],['SIZE','height',HEIGHTS],['TOP','top2',TOPS2],['TINT','tcol',CNAME],['PANTS','bot',BOTS],
+      ['TINT','bcol',CNAME],['SHOES','shoe',SHOES],['HAT','hat2',HATS],['SPECS','specs',SPECS],['SCARF','neck',NECKS],['BAG','pack',PACKS],['EARS','ear',EARS],['CAPE','cape',CAPES]];
+    rows.forEach(([label,key,list,names],i)=>{const x=160+(i>>3)*136,y=63+(i%8)*20;text(label,x,y+5,C.b0);button(key,String((names||list)[look[key]]).slice(0,14),x+36,y,96,()=>look[key]=(look[key]+1)%list.length,18);});
+    button('next','NEXT',296,231,110,()=>{if(!hero.trim()){say('WRITE A NAME FIRST');return;}go(2);});
+    if(noteT>0)mid(note,240,224,C.r0);
   }else if(page===2){
-    mid(hero.trim()+' '+(f&&!busy?f.name:'?????'),240,46,C.r0,1,C.p2);toss(240);
-    if(f&&!busy){const q=RARE[f.r];mid(q[0]+' FAMILY',240,147,C[q[3]],1,C.p2);mid(STATS[f.stat]+' X'+q[2].toFixed(2),240,160,C.b0);button('next','NEXT',190,208,100,()=>go(3));}
-    tossButton(240,roll.n,f,f&&f.name,makeRoll);
+    const fb=flip!==null&&flipWho==='fam',rb=flip!==null&&flipWho==='race',hasR=roll.rc!==undefined&&!rb;
+    const spin=(x,on)=>{const u=on?flip/1.6:1,h=Math.sin(u*Math.PI);coin(x,Math.round(100-h*24),Math.round(24+h*4),u*Math.PI*10);};
+    const toss2=(id,x,n,has,loses,fn)=>{if(n<3&&flip===null)button(id,armed===id?'LOSE '+loses+'?':(has?'FLIP AGAIN':'FLIP COIN')+' ('+(3-n)+')',x-66,190,132,()=>{if(has&&armed!==id)armed=id;else{fn();flipWho=id;flip=0;armed=-1;}});};
+    mid(hero.trim()+' '+(f&&!fb?f.name:'?????'),150,48,C.r0,1,C.p2);spin(150,fb);
+    if(f&&!fb){const q=RARE[f.r];mid(q[0]+' FAMILY',150,144,C[q[3]],1,C.p2);mid(STATS[f.stat]+' X'+q[2].toFixed(2),150,158,C.b0);}
+    toss2('fam',150,roll.n,f,f&&f.name,makeRoll);
+    mid(hasR?race:'?????',326,48,C.r0,1,C.p2);spin(326,rb);
+    if(hasR){const q=POWER[race];mid(RSTAT[race].passive,326,144,C.b0);mid(RSTAT[race].active,326,158,C.b0);mid(q[1]+': '+q[2]+' X1.25',326,172,C.b1);}
+    toss2('race',326,roll.rn||0,roll.rc!==undefined,race,()=>{roll.rc=Math.random()*6|0;roll.rn=(roll.rn||0)+1;keep('roll',roll);});
+    if(f&&roll.rc!==undefined&&flip===null)button('next','NEXT',300,232,100,()=>go(3));
   }else if(page===3){
-    hero2d('HUMAN');turner();
-    ['CLOTHES','EXTRAS'].forEach((n,i)=>button('tab'+i,n,190+i*114,46,106,()=>tab=i,18,tab===i));
-    [[['TOP','top2',TOPS2],['TOP COLOUR','tcol',CNAME],['BOTTOMS','bot',BOTS],['BOTTOM COLOUR','bcol',CNAME],['SHOES','shoe',SHOES]],[['HEADWEAR','hat2',HATS],['GLASSES','specs',SPECS],['SCARF','neck',NECKS],['BAG','pack',PACKS],['EARRINGS','ear',EARS],['CAPE','cape',CAPES]]][tab]
-      .forEach(([label,key,list],i)=>{const y=70+i*26;text(label,190,y+5,C.b0);button(key,'< '+list[look[key]]+' >',290,y,130,()=>look[key]=(look[key]+1)%list.length,18);});
-    button('next','NEXT',296,204,110,()=>go(4));
-  }else if(page===4){
-    const has=roll.rc!==undefined&&!busy;
-    mid(full,240,46,C.r0,1,C.p2);hero2d(has?race:'HUMAN');toss(310);
-    mid(has?race:'?????',310,142,C.r0,1,C.p2);
-    if(has){const q=POWER[race];mid(RSTAT[race].passive+' / '+RSTAT[race].active,310,156,C.b0);mid(q[1]+': '+q[2]+' X1.25',310,170,C.b1);}
-    tossButton(310,roll.rn||0,roll.rc!==undefined,race,()=>{roll.rc=Math.random()*6|0;roll.rn=(roll.rn||0)+1;keep('roll',roll);});
-    if(has)button('next','NEXT',260,208,100,()=>go(5));
-  }else if(page===5){
-    stage();OX=0;hero2d(race,false,KINDS[arm]);OX=44;turner();
-    CALLINGS.forEach((n,i)=>button('job'+i,n,170+(i%2)*134,46+(i>>1)*37,128,()=>{calling=i;arm=KINDS.indexOf(WEAPON[i]);},33,calling===i,'BEST: '+WEAPON[i]));
-    mid('YOU CAN BECOME '+FATE[calling],300,200,C.r0);
-    button('next','NEXT',300,232,100,()=>go(6));
-  }else if(page===6){
-    const k=KINDS[arm],q=POWER[race],best=k===q[1];
+    const k=KINDS[arm],q=POWER[race];skill=0;
     stage();OX=0;hero2d(race,false,k);OX=44;turner();
-    KINDS.forEach((n,i)=>button('w'+i,n+(n===WEAPON[calling]?' !':''),164+(i%4)*71,46+(i>>2)*23,69,()=>arm=i,19,arm===i));
-    ARMS[k].forEach((n,i)=>{const x=174+i*72;sprite(k,i,x,120);mid(n,x+32,190,C.b0);mid(['START','LV 10','LV 25','LV 50'][i],x+32,200,i?C.p3:C.r0);});
-    SKILLS[k].forEach((n,i)=>button('sk'+i,n,165+i*101,211,99,()=>{skill=i;uiT+=(2.4-uiT%3.6+3.6)%3.6;},17,skill===i));
-    button('next','NEXT',300,232,100,()=>go(7));
-  }else if(page===7){
-    bag(KINDS[arm]);
-    button('next','NEXT',300,232,100,()=>go(8));
+    CALLINGS.forEach((n,i)=>button('job'+i,n,166+(i%4)*69,42+(i>>2)*19,67,()=>{calling=i;arm=KINDS.indexOf(WEAPON[i]);},18,calling===i));
+    mid('YOU CAN BECOME '+FATE[calling],303,82,C.r0);
+    KINDS.forEach((n,i)=>button('w'+i,n+(n===WEAPON[calling]?' !':''),166+(i%4)*69,92+(i>>2)*21,67,()=>arm=i,19,arm===i));
+    sprite(k,0,186,156);mid(ARMS[k][0],330,168,C.b0);mid('STARTING WEAPON',330,180,C.r0);
+    button('sk0',SKILLS[k][0],276,194,108,()=>{uiT+=(2.4-uiT%3.6+3.6)%3.6;},17,true);
+    button('next','NEXT',300,232,100,()=>go(4));
   }else{
     const k=KINDS[arm],q=POWER[race];
     worldMap();
